@@ -1,4 +1,9 @@
+import CountUp from "@/components/CountUp";
 import FrameSequence from "@/components/FrameSequence";
+import GlideText from "@/components/GlideText";
+import Reveal from "@/components/Reveal";
+import ScrollProgress from "@/components/ScrollProgress";
+import TileCurtain from "@/components/TileCurtain";
 import type { Cue } from "@/lib/sequences";
 import styles from "./page.module.css";
 
@@ -33,22 +38,22 @@ const THROW_CUES: Cue[] = [
 const HIT_CUES: Cue[] = [
   {
     from: 0,
-    to: 0.3,
+    to: 0.26,
     kicker: "The striker is set",
     align: "left",
     title: "He's coming down the track…",
     sub: "Professional synthetic cricket turf under his feet. No divots, no bad hops, no excuses. Whatever happens next, the surface is not the reason.",
   },
   {
-    from: 0.34,
-    to: 0.64,
+    from: 0.42,
+    to: 0.68,
     kicker: "Crack",
     align: "left",
     title: "That is middled.",
     sub: "True bounce, ball after ball, over after over. The kind of pitch where a good shot is rewarded and a lazy one is punished — exactly how it should be.",
   },
   {
-    from: 0.68,
+    from: 0.74,
     to: 1,
     kicker: "And it's climbing",
     align: "left",
@@ -57,12 +62,13 @@ const HIT_CUES: Cue[] = [
   },
 ];
 
+/* The fielder dives across the right of frame, so the copy sits left. */
 const MISS_CUES: Cue[] = [
   {
     from: 0,
     to: 0.32,
     kicker: "Deep midwicket is circling",
-    align: "right",
+    align: "left",
     title: "He's under it…",
     sub: "Full flight, under professional LED floodlights. At TurfHQ, 9 PM looks exactly like 9 AM — which is the entire point.",
   },
@@ -70,7 +76,7 @@ const MISS_CUES: Cue[] = [
     from: 0.36,
     to: 0.66,
     kicker: "Oh no",
-    align: "right",
+    align: "left",
     title: "He's put it down!",
     sub: "Somewhere behind him a group chat is already dissecting it in slow motion. Changing rooms, equipment storage, cold refreshments, water and first aid — all right there for the post-mortem.",
   },
@@ -78,7 +84,7 @@ const MISS_CUES: Cue[] = [
     from: 0.7,
     to: 1,
     kicker: "The batsman is grinning",
-    align: "right",
+    align: "left",
     title: "Reprieve at TurfHQ.",
     sub: "One dropped catch, one story your mates will not let go of for a year. This is why people come back — 95% of them, in fact.",
   },
@@ -101,11 +107,38 @@ const SIX_CUES: Cue[] = [
   },
 ];
 
+const FACTS = [
+  {
+    label: "The ground",
+    value: "Sector XX, Noida",
+    note: "Uttar Pradesh 201301",
+  },
+  {
+    label: "First ball / last ball",
+    value: "6 AM — 11 PM",
+    note: "Monday to Sunday. No rest day.",
+  },
+  {
+    label: "The toss",
+    value: "24/7 on WhatsApp",
+    note: "One message and the slot is yours.",
+  },
+];
+
+const STATS = [
+  { value: 4.9, decimals: 1, suffix: "", label: "Average rating out of 5" },
+  { value: 500, decimals: 0, suffix: "+", label: "Happy players through the gate" },
+  { value: 1000, decimals: 0, suffix: "+", label: "Games played under the lights" },
+  { value: 95, decimals: 0, suffix: "%", label: "Come back for the rematch" },
+];
+
 /* ------------------------------------------------------------------ page */
 
 export default function Home() {
   return (
     <main>
+      <ScrollProgress />
+
       <header className={styles.header}>
         <a href="#top" className={styles.logo}>
           Turf<span>HQ</span>
@@ -117,7 +150,7 @@ export default function Home() {
 
       {/* 1 — HERO: the delivery */}
       <div id="top">
-        <FrameSequence id="throw" lengthVh={330} cues={THROW_CUES} intro showLoader eager>
+        <FrameSequence id="throw" cues={THROW_CUES} intro showLoader eager leadIn={false}>
           <div className={styles.scrollHint} aria-hidden>
             <span>Scroll to play</span>
             <span className={styles.scrollLine} />
@@ -126,63 +159,62 @@ export default function Home() {
       </div>
 
       {/* 2 — BLACK CUT: where and when */}
-      <section className={styles.black}>
+      <section className={styles.cover}>
+        <TileCurtain pattern="bars" color="#000000" stagger={0.82} />
+        <div className={styles.body}>
         <div className={styles.shell}>
-          <span className={styles.eyebrow}>Innings break</span>
-          <h2 className={styles.bigHead}>
-            Do you know where
-            <br />
-            the game is on?
-          </h2>
-          <p className={styles.lede}>
+          <Reveal as="span" className={styles.eyebrow} distance={26}>
+            Innings break
+          </Reveal>
+          <GlideText
+            className={styles.bigHead}
+            text={"Do you know where\nthe game is on?"}
+          />
+          <Reveal as="p" className={styles.lede} stagger={1.6}>
             It is on in <strong>Noida</strong>. Sector XX, Uttar Pradesh 201301. Under the lights,
             behind the nets, on a strip of professional turf that does not care whether it is a
             Tuesday morning or a Saturday midnight.
-          </p>
+          </Reveal>
 
           <div className={styles.factRow}>
-            <div className={styles.fact}>
-              <span className={styles.factLabel}>The ground</span>
-              <span className={styles.factValue}>Sector XX, Noida</span>
-              <span className={styles.factNote}>Uttar Pradesh 201301</span>
-            </div>
-            <div className={styles.fact}>
-              <span className={styles.factLabel}>First ball / last ball</span>
-              <span className={styles.factValue}>6 AM — 11 PM</span>
-              <span className={styles.factNote}>Monday to Sunday. No rest day.</span>
-            </div>
-            <div className={styles.fact}>
-              <span className={styles.factLabel}>The toss</span>
-              <span className={styles.factValue}>24/7 on WhatsApp</span>
-              <span className={styles.factNote}>One message and the slot is yours.</span>
-            </div>
+            {FACTS.map((fact, i) => (
+              <Reveal key={fact.label} className={styles.fact} stagger={2.2 + i * 0.9} driftX={-24} scale={0}>
+                <span className={styles.factLabel}>{fact.label}</span>
+                <span className={styles.factValue}>{fact.value}</span>
+                <span className={styles.factNote}>{fact.note}</span>
+              </Reveal>
+            ))}
           </div>
 
-          <p className={styles.kickline}>
+          <Reveal as="p" className={styles.kickline} stagger={5}>
             Now stop reading. There is a batsman waiting and he has picked his shot.
-          </p>
+          </Reveal>
+        </div>
         </div>
       </section>
 
       {/* 3 — THE SHOT */}
-      <FrameSequence id="hit" lengthVh={380} cues={HIT_CUES} />
+      <FrameSequence id="hit" cues={HIT_CUES} />
 
       {/* 4 — LIME CUT: pricing */}
-      <section className={styles.lime}>
+      <section className={`${styles.cover} ${styles.onLime}`}>
+        <TileCurtain pattern="honeycomb" color="#a8e832" />
+        <div className={styles.body}>
         <div className={styles.shell}>
-          <span className={styles.eyebrowDark}>The asking rate</span>
-          <h2 className={styles.bigHeadDark}>
-            What&rsquo;s it going
-            <br />
-            to cost you?
-          </h2>
-          <p className={styles.ledeDark}>
+          <Reveal as="span" className={styles.eyebrowDark} distance={26}>
+            The asking rate
+          </Reveal>
+          <GlideText
+            className={styles.bigHeadDark}
+            text={"What's it going\nto cost you?"}
+          />
+          <Reveal as="p" className={styles.ledeDark} stagger={1.6}>
             Less than the round of drinks afterwards. Here is the full scorecard — no hidden extras,
             no surprise deliveries.
-          </p>
+          </Reveal>
 
           <div className={styles.cards}>
-            <article className={styles.card}>
+            <Reveal className={styles.card} stagger={2.2} distance={64}>
               <span className={styles.cardTag}>Day package</span>
               <p className={styles.cardPrice}>
                 ₹1,500<span>/hour</span>
@@ -197,9 +229,9 @@ export default function Home() {
               <p className={styles.cardFor}>
                 For the practice grind, the casual XI, the family match and the training session.
               </p>
-            </article>
+            </Reveal>
 
-            <article className={`${styles.card} ${styles.cardHero}`}>
+            <Reveal className={`${styles.card} ${styles.cardHero}`} stagger={3.1} distance={64}>
               <span className={styles.cardTag}>Night package</span>
               <p className={styles.cardPrice}>
                 ₹2,000<span>/hour</span>
@@ -216,9 +248,9 @@ export default function Home() {
                 the next morning.
               </p>
               <span className={styles.cardFlag}>Prime time</span>
-            </article>
+            </Reveal>
 
-            <article className={styles.card}>
+            <Reveal className={styles.card} stagger={4} distance={64}>
               <span className={styles.cardTag}>Corporate package</span>
               <p className={styles.cardPrice}>
                 ₹15,000<span>/full day</span>
@@ -234,45 +266,41 @@ export default function Home() {
                 Not a turf rental. A full event — team-building, coordination, silverware and a
                 winning photo.
               </p>
-            </article>
+            </Reveal>
           </div>
+        </div>
         </div>
       </section>
 
       {/* 5 — THE DROP */}
-      <FrameSequence id="miss" lengthVh={380} cues={MISS_CUES} />
+      <FrameSequence id="miss" cues={MISS_CUES} />
 
       {/* 6 — NAVY CUT: the numbers */}
-      <section className={styles.navy}>
+      <section className={styles.cover}>
+        <TileCurtain pattern="blinds" color="#0a1235" />
+        <div className={styles.body}>
         <div className={styles.shell}>
-          <span className={styles.eyebrow}>The scoreboard</span>
-          <h2 className={styles.bigHead}>
-            The numbers
-            <br />
-            don&rsquo;t sledge.
-          </h2>
+          <Reveal as="span" className={styles.eyebrow} distance={26}>
+            The scoreboard
+          </Reveal>
+          <GlideText className={styles.bigHead} text={"The numbers\ndon't sledge."} />
 
           <div className={styles.stats}>
-            <div className={styles.stat}>
-              <span className={styles.statValue}>4.9</span>
-              <span className={styles.statLabel}>Average rating out of 5</span>
-            </div>
-            <div className={styles.stat}>
-              <span className={styles.statValue}>500+</span>
-              <span className={styles.statLabel}>Happy players through the gate</span>
-            </div>
-            <div className={styles.stat}>
-              <span className={styles.statValue}>1,000+</span>
-              <span className={styles.statLabel}>Games played under the lights</span>
-            </div>
-            <div className={styles.stat}>
-              <span className={styles.statValue}>95%</span>
-              <span className={styles.statLabel}>Come back for the rematch</span>
-            </div>
+            {STATS.map((stat, i) => (
+              <Reveal key={stat.label} className={styles.stat} stagger={1.6 + i * 0.7}>
+                <CountUp
+                  className={styles.statValue}
+                  value={stat.value}
+                  decimals={stat.decimals}
+                  suffix={stat.suffix}
+                />
+                <span className={styles.statLabel}>{stat.label}</span>
+              </Reveal>
+            ))}
           </div>
 
           <div className={styles.splitRow}>
-            <div>
+            <Reveal stagger={1} driftX={-34}>
               <h3 className={styles.subHead}>What&rsquo;s waiting inside the cage</h3>
               <ul className={styles.checkList}>
                 <li>Professional synthetic cricket turf</li>
@@ -283,8 +311,8 @@ export default function Home() {
                 <li>Changing rooms &amp; equipment storage</li>
                 <li>Refreshments, water and first aid</li>
               </ul>
-            </div>
-            <div>
+            </Reveal>
+            <Reveal stagger={2} driftX={34}>
               <h3 className={styles.subHead}>And on the highlight reel</h3>
               <ul className={styles.checkList}>
                 <li>200+ photos &amp; videos shot on ground</li>
@@ -297,26 +325,23 @@ export default function Home() {
                 Noida, easily.&rdquo;
                 <span className={styles.quoteBy}>Verified player · 5 stars</span>
               </p>
-            </div>
+            </Reveal>
           </div>
+        </div>
         </div>
       </section>
 
       {/* 7 — THE SIX */}
-      <FrameSequence id="six" lengthVh={280} cues={SIX_CUES} />
+      <FrameSequence id="six" cues={SIX_CUES} />
 
       {/* 8 — CLOSE */}
-      <section className={styles.close}>
+      <section className={`${styles.close} ${styles.cover}`}>
         <div className={styles.shell}>
-          <h2 className={styles.closeHead}>
-            Your slot is
-            <br />
-            still free.
-          </h2>
-          <p className={styles.lede}>
+          <GlideText className={styles.closeHead} text={"Your slot is\nstill free."} />
+          <Reveal as="p" className={styles.lede} stagger={1.6}>
             For now. Message us and we will have the lights on and the stumps up before you park.
-          </p>
-          <div className={styles.ctaRow}>
+          </Reveal>
+          <Reveal className={styles.ctaRow} stagger={2.4}>
             <a
               href={WHATSAPP}
               className={styles.ctaPrimary}
@@ -328,9 +353,9 @@ export default function Home() {
             <a href="tel:+919999999999" className={styles.ctaGhost}>
               +91 XXXXX XXXXX
             </a>
-          </div>
+          </Reveal>
 
-          <footer className={styles.footer}>
+          <Reveal as="footer" className={styles.footer} stagger={3.2} exit={false}>
             <div>
               <span className={styles.logoFoot}>
                 Turf<span>HQ</span>
@@ -356,7 +381,7 @@ export default function Home() {
                 </p>
               </div>
             </div>
-          </footer>
+          </Reveal>
           <p className={styles.copyright}>
             © {new Date().getFullYear()} TurfHQ Box Cricket. All rights reserved.
           </p>

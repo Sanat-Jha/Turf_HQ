@@ -2,12 +2,14 @@
   position: relative;
   width: 100%;
   background: var(--ink);
+  /* Solid sections sit above and slide over this while it stays pinned. */
+  z-index: 0;
 }
 
 .sticky {
   position: sticky;
   top: 0;
-  height: 100svh;
+  height: 100vh;
   width: 100%;
   overflow: hidden;
 }
@@ -77,6 +79,13 @@
   border-radius: 999px;
   background: rgba(4, 8, 20, 0.55);
   backdrop-filter: blur(6px);
+}
+
+.word {
+  display: inline-block;
+  margin-right: 0.24em;
+  will-change: transform, opacity;
+  opacity: 0;
 }
 
 .cueTitle {

@@ -1,0 +1,25 @@
+/*
+ * Sticky with a negative bottom margin: occupies no space in flow, but stays
+ * pinned to the viewport for the whole section except its final screen.
+ */
+.layer {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  margin-bottom: -100vh;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sheet {
+  position: absolute;
+  inset: -1px;
+  will-change: opacity;
+}
+
+.tile {
+  position: absolute;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}

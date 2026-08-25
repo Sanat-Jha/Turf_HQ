@@ -1,0 +1,23 @@
+.root {
+  display: block;
+}
+
+.line {
+  display: block;
+}
+
+/* Clips the word while it slides up from below the baseline. */
+.mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.06em;
+  margin-right: 0.24em;
+}
+
+.word {
+  display: inline-block;
+  will-change: transform, opacity;
+  transform: translate3d(0, 105%, 0);
+  opacity: 0;
+}

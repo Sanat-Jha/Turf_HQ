@@ -1,33 +1,41 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Cue, SEQUENCES, SequenceId, framePath } from "@/lib/sequences";
+import {
+  Cue,
+  FRAME_LEAD_VH,
+  PIN_VH,
+  PLAYBACK,
+  SEQUENCES,
+  SequenceId,
+  UNDERLAP_OUT_VH,
+  WIPE_IN_VH,
+  framePath,
+  playVh,
+  smoothingFor,
+} from "@/lib/sequences";
+import { clamp, easeOutCubic, subscribe } from "@/lib/scrollTicker";
 import styles from "./FrameSequence.module.css";
 
 type Props = {
   id: SequenceId;
-  /** Total scroll runway for the pinned canvas, in viewport heights. */
-  lengthVh: number;
   cues?: Cue[];
   /** Auto-play the sequence once after load, then hand control back to scroll. */
   intro?: boolean;
-  /** Render the preload bar (hero only - later sections load quietly). */
   showLoader?: boolean;
   eager?: boolean;
-  className?: string;
+  /**
+   * Pull the section up under the preceding solid one and hold frame 0 while
+   * that section's curtain wipes away. False only for the hero, which has
+   * nothing above it.
+   */
+  leadIn?: boolean;
   children?: React.ReactNode;
 };
 
-const clamp = (v: number, min = 0, max = 1) => Math.min(max, Math.max(min, v));
-const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
-
-/**
- * Ramp 0 to 1 across [from, to] with soft ends, so copy never pops.
- * Cues pinned to the very start or end of a sequence skip the ramp on that
- * side — otherwise a `from: 0` cue would sit invisible until you scrolled.
- */
+/** Ramp 0-1 across [from, to] with soft ends. Cues pinned to 0 or 1 skip that side. */
 function fade(p: number, from: number, to: number) {
-  const ramp = 0.07;
+  const ramp = 0.08;
   const rise = from <= 0 ? 1 : clamp((p - from) / ramp);
   const fall = to >= 1 ? 1 : 1 - clamp((p - (to - ramp)) / ramp);
   return clamp(Math.min(rise, fall));
@@ -35,22 +43,26 @@ function fade(p: number, from: number, to: number) {
 
 export default function FrameSequence({
   id,
-  lengthVh,
   cues = [],
   intro = false,
   showLoader = false,
   eager = false,
-  className,
+  leadIn = true,
   children,
 }: Props) {
   const wrapRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cueRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const wordCache = useRef<HTMLElement[][]>([]);
   const [armed, setArmed] = useState(eager);
   const [progressPct, setProgressPct] = useState(0);
   const [ready, setReady] = useState(false);
 
   const count = SEQUENCES[id].count;
+  const play = playVh(id);
+  /* pinned viewport + frame-0 hold + playback + the next curtain's entry wipe */
+  const lead = leadIn ? FRAME_LEAD_VH : 0;
+  const heightVh = PIN_VH + lead + play + WIPE_IN_VH;
 
   /* Arm loading once the section is within 1.5 viewports. */
   useEffect(() => {
@@ -73,7 +85,6 @@ export default function FrameSequence({
   const imagesRef = useRef<HTMLImageElement[]>([]);
   const loadedRef = useRef<boolean[]>([]);
 
-  /* Preload every frame of the sequence. */
   useEffect(() => {
     if (!armed) return;
     let cancelled = false;
@@ -104,7 +115,13 @@ export default function FrameSequence({
     };
   }, [armed, count, id]);
 
-  /* Scroll-driven draw loop. */
+  /* Cache the per-word spans once so the draw loop never queries the DOM. */
+  useEffect(() => {
+    wordCache.current = cueRefs.current.map((node) =>
+      node ? Array.from(node.querySelectorAll<HTMLElement>("[data-word]")) : []
+    );
+  }, [cues]);
+
   useEffect(() => {
     if (!armed) return;
     const canvas = canvasRef.current;
@@ -113,12 +130,15 @@ export default function FrameSequence({
     const ctx = canvas.getContext("2d", { alpha: false });
     if (!ctx) return;
 
-    let raf = 0;
     let current = 0;
     let cueCurrent = 0;
-    let lastDrawn = -1;
+    let lastKey = "";
     let introStart: number | null = null;
     let introActive = intro;
+    /* Gates the cue copy. 0 hides it through the intro's forward play so the
+       delivery lands clean; it ramps to 1 as the sequence rewinds. */
+    let introGate = intro ? 0 : 1;
+    const ease = smoothingFor(id);
 
     const releaseIntro = () => {
       introActive = false;
@@ -137,7 +157,7 @@ export default function FrameSequence({
         canvas.width = Math.round(w * dpr);
         canvas.height = Math.round(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        lastDrawn = -1;
+        lastKey = "";
       }
     };
     resize();
@@ -154,7 +174,7 @@ export default function FrameSequence({
       return -1;
     };
 
-    const paint = (idx: number) => {
+    const paint = (idx: number, alpha: number) => {
       const img = imagesRef.current[idx];
       if (!img || !img.naturalWidth) return;
       const w = canvas.clientWidth;
@@ -162,74 +182,105 @@ export default function FrameSequence({
       const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
       const dw = img.naturalWidth * scale;
       const dh = img.naturalHeight * scale;
+      ctx.globalAlpha = alpha;
       ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      ctx.globalAlpha = 1;
     };
 
-    const scrollProgress = () => {
-      const rect = wrap.getBoundingClientRect();
-      const runway = rect.height - window.innerHeight;
-      if (runway <= 0) return 0;
-      return clamp(-rect.top / runway);
-    };
-
-    const tick = (now: number) => {
+    const unsubscribe = subscribe(() => {
       resize();
-      const scrolled = scrollProgress();
+
+      const rect = wrap.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const playPx = (play / 100) * vh;
+      const leadPx = (lead / 100) * vh;
+      /* Progress holds at 0 through the lead-in, so the frame is motionless
+         while the section above it wipes away. */
+      const scrolled = playPx > 0 ? clamp((-rect.top - leadPx) / playPx) : 0;
+
       let target = scrolled;
+      cueCurrent += (scrolled - cueCurrent) * ease;
 
-      /* Copy tracks scroll only, so the intro never blinks the headline away. */
-      cueCurrent += (scrolled - cueCurrent) * 0.16;
-
-      /* Attract-play on load: run the delivery once, hold, ease back to the top. */
+      /* Attract-play on load: run the delivery once, then ease back to the top. */
       if (introActive) {
+        const now = performance.now();
         if (introStart === null) introStart = now;
         const t = now - introStart;
-        const OUT = 1600;
+        const OUT = 1700;
         const HOLD = 450;
-        const BACK = 700;
-        if (t < OUT) target = easeOutCubic(t / OUT);
-        else if (t < OUT + HOLD) target = 1;
-        else if (t < OUT + HOLD + BACK) target = 1 - easeOutCubic((t - OUT - HOLD) / BACK);
-        else introActive = false;
+        const BACK = 750;
+        if (t < OUT) {
+          target = easeOutCubic(t / OUT);
+        } else if (t < OUT + HOLD) {
+          target = 1;
+        } else if (t < OUT + HOLD + BACK) {
+          const k = (t - OUT - HOLD) / BACK;
+          target = 1 - easeOutCubic(k);
+          introGate = easeOutCubic(clamp(k * 1.35));
+        } else {
+          introActive = false;
+        }
+      }
+      if (!introActive && introGate < 1) {
+        introGate += (1 - introGate) * 0.09;
+        if (introGate > 0.999) introGate = 1;
       }
 
-      /* Lerp toward target so frame-to-frame motion stays buttery. */
-      current += (target - current) * (introActive ? 1 : 0.16);
-      if (Math.abs(target - current) < 0.0005) current = target;
+      current += (target - current) * (introActive ? 1 : ease);
+      if (Math.abs(target - current) < 0.00005) current = target;
 
-      const idx = resolve(Math.round(current * (count - 1)));
-      if (idx >= 0 && idx !== lastDrawn) {
-        paint(idx);
-        lastDrawn = idx;
+      /* Cross-fade neighbouring frames so the stills read as continuous motion. */
+      const exact = current * (count - 1);
+      const base = Math.min(count - 1, Math.max(0, Math.floor(exact)));
+      const frac = PLAYBACK.blendFrames ? exact - base : 0;
+      const a = resolve(base);
+      const b = resolve(Math.min(base + 1, count - 1));
+
+      const key = `${a}:${b}:${Math.round(frac * 60)}`;
+      if (a >= 0 && key !== lastKey) {
+        paint(a, 1);
+        if (b >= 0 && b !== a && frac > 0.01) paint(b, frac);
+        lastKey = key;
       }
 
       for (let i = 0; i < cues.length; i++) {
         const node = cueRefs.current[i];
         if (!node) continue;
-        const o = fade(cueCurrent, cues[i].from, cues[i].to);
+        const o = fade(cueCurrent, cues[i].from, cues[i].to) * introGate;
         node.style.opacity = String(o);
-        node.style.transform = "translate3d(0," + (1 - o) * 26 + "px,0)";
-        node.style.visibility = o < 0.01 ? "hidden" : "visible";
+        node.style.visibility = o < 0.008 ? "hidden" : "visible";
+
+        /* Words glide in on a stagger, driven by the same cue progress. */
+        const words = wordCache.current[i];
+        if (words) {
+          for (let w = 0; w < words.length; w++) {
+            const lag = clamp((o - w * 0.045) / Math.max(0.25, 1 - w * 0.045));
+            const inv = 1 - lag;
+            words[w].style.transform = `translate3d(0,${inv * 45}%,0) rotate(${inv * 2.5}deg)`;
+            words[w].style.opacity = String(lag);
+            words[w].style.filter = inv > 0.04 ? `blur(${inv * 7}px)` : "";
+          }
+        }
       }
+    });
 
-      raf = requestAnimationFrame(tick);
-    };
-
-    raf = requestAnimationFrame(tick);
     return () => {
-      cancelAnimationFrame(raf);
+      unsubscribe();
       window.removeEventListener("resize", resize);
       window.removeEventListener("wheel", releaseIntro);
       window.removeEventListener("touchstart", releaseIntro);
       window.removeEventListener("keydown", releaseIntro);
     };
-  }, [armed, count, cues, intro]);
+  }, [armed, count, cues, id, intro, play, lead]);
 
   return (
     <section
       ref={wrapRef}
-      className={[styles.wrap, className].filter(Boolean).join(" ")}
-      style={{ height: lengthVh + "vh" }}
+      className={styles.wrap}
+      style={{
+        height: `${heightVh}vh`,
+        marginTop: leadIn ? `-${UNDERLAP_OUT_VH}vh` : undefined,
+      }}
     >
       <div className={styles.sticky}>
         <canvas ref={canvasRef} className={styles.canvas} />
@@ -246,7 +297,15 @@ export default function FrameSequence({
               style={{ opacity: 0, visibility: "hidden" }}
             >
               {cue.kicker ? <span className={styles.kicker}>{cue.kicker}</span> : null}
-              <h2 className={styles.cueTitle}>{cue.title}</h2>
+              <h2 className={styles.cueTitle}>
+                {/* No clipping mask here — it would crop the text-shadow that
+                    keeps these titles legible over the bright frames. */}
+                {cue.title.split(" ").map((word, w) => (
+                  <span key={w} data-word className={styles.word}>
+                    {word}
+                  </span>
+                ))}
+              </h2>
               {cue.sub ? <p className={styles.cueSub}>{cue.sub}</p> : null}
             </div>
           ))}
@@ -258,7 +317,7 @@ export default function FrameSequence({
           <div className={styles.loader}>
             <span className={styles.loaderLabel}>Rolling the arm over… {progressPct}%</span>
             <span className={styles.loaderTrack}>
-              <span className={styles.loaderFill} style={{ width: progressPct + "%" }} />
+              <span className={styles.loaderFill} style={{ width: `${progressPct}%` }} />
             </span>
           </div>
         ) : null}
