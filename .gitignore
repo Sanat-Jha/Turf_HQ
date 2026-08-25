@@ -39,3 +39,13 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# static export output
+/out/
+
+# raw 1280x720 JPG source frames (~89MB) - the site ships the
+# optimized WebP set in public/frames/ instead
+/Ball Throw/
+/Baller miss/
+/Batsman Hit/
+/Its a 6/
