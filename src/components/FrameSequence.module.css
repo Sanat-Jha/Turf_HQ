@@ -157,3 +157,10 @@
   background: var(--lime);
   transition: width 0.25s ease-out;
 }
+
+/* Wraps canvas + vignette so `fadeOut` can dim both together. */
+.stage {
+  position: absolute;
+  inset: 0;
+  will-change: opacity;
+}

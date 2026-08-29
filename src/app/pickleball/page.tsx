@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import CountUp from "@/components/CountUp";
+import FrameSequence from "@/components/FrameSequence";
 import GlideText from "@/components/GlideText";
 import ImageStage from "@/components/ImageStage";
 import Reveal from "@/components/Reveal";
@@ -32,8 +33,8 @@ const NET_CUES: Cue[] = [
   {
     from: 0.52,
     to: 1,
-    kicker: "Dink, drive, drop",
-    title: "Blink and it's past you.",
+    kicker: "Pulling back",
+    title: "Take in the whole court.",
     sub: "Keep scrolling. You're serving next.",
   },
 ];
@@ -157,21 +158,24 @@ export default function Pickleball() {
 
       {/* 1 — HERO: the ball at the net */}
       <div id="top">
-        <ImageStage
-          src="/pickle/net.webp"
-          alt="A pickleball rushing at the net under floodlights at TurfHQ 2.0"
+        {/* The clip dollies in on the receiver as the page loads, holds on
+            that last frame, then rewinds out to the wide court as you scroll. */}
+        <FrameSequence
+          id="pbhero"
           cues={NET_CUES}
-          playVh={190}
-          zoom={[1.24, 1.02]}
-          pan={[0, 2]}
-          leadIn={false}
+          intro
+          introHold
+          reverse
+          fadeOut
+          showLoader
           eager
+          leadIn={false}
         >
           <div className={styles.scrollHint} aria-hidden>
-            <span>Scroll to play</span>
+            <span>Scroll to rewind</span>
             <span className={styles.scrollLine} />
           </div>
-        </ImageStage>
+        </FrameSequence>
       </div>
 
       {/* 2 — BLACK CUT: where and when */}

@@ -30,6 +30,16 @@ type Props = {
    * nothing above it.
    */
   leadIn?: boolean;
+  /**
+   * Scroll drives the sequence backwards. At rest it shows the LAST frame and
+   * scrolling rewinds toward the first — pairs with `introHold`, which leaves
+   * the playhead exactly where the intro finished.
+   */
+  reverse?: boolean;
+  /** Intro plays forward once and stays on the last frame instead of rewinding. */
+  introHold?: boolean;
+  /** Fade the stage out across the tail of the scroll runway. */
+  fadeOut?: boolean;
   children?: React.ReactNode;
 };
 
@@ -48,15 +58,20 @@ export default function FrameSequence({
   showLoader = false,
   eager = false,
   leadIn = true,
+  reverse = false,
+  introHold = false,
+  fadeOut = false,
   children,
 }: Props) {
   const wrapRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const cueRefs = useRef<(HTMLDivElement | null)[]>([]);
   const wordCache = useRef<HTMLElement[][]>([]);
   const [armed, setArmed] = useState(eager);
   const [progressPct, setProgressPct] = useState(0);
   const [ready, setReady] = useState(false);
+  const readyRef = useRef(false);
 
   const count = SEQUENCES[id].count;
   const play = playVh(id);
@@ -100,7 +115,10 @@ export default function FrameSequence({
         loaded[i] = true;
         done++;
         setProgressPct(Math.round((done / count) * 100));
-        if (done === count) setReady(true);
+        if (done === count) {
+          readyRef.current = true;
+          setReady(true);
+        }
       };
       img.onload = settle;
       img.onerror = settle;
@@ -110,6 +128,7 @@ export default function FrameSequence({
 
     imagesRef.current = images;
     loadedRef.current = loaded;
+    readyRef.current = false;
     return () => {
       cancelled = true;
     };
@@ -198,27 +217,44 @@ export default function FrameSequence({
          while the section above it wipes away. */
       const scrolled = playPx > 0 ? clamp((-rect.top - leadPx) / playPx) : 0;
 
-      let target = scrolled;
+      /* In reverse the playhead starts on the last frame and rewinds as you
+         scroll, which is exactly where an `introHold` intro leaves it. */
+      let target = reverse ? 1 - scrolled : scrolled;
       cueCurrent += (scrolled - cueCurrent) * ease;
 
-      /* Attract-play on load: run the delivery once, then ease back to the top. */
+      /* Attract-play on load. Waits for every frame to decode, so the clip
+         runs at full rate instead of stuttering through a partial set. */
       if (introActive) {
-        const now = performance.now();
-        if (introStart === null) introStart = now;
-        const t = now - introStart;
-        const OUT = 1700;
-        const HOLD = 450;
-        const BACK = 750;
-        if (t < OUT) {
-          target = easeOutCubic(t / OUT);
-        } else if (t < OUT + HOLD) {
-          target = 1;
-        } else if (t < OUT + HOLD + BACK) {
-          const k = (t - OUT - HOLD) / BACK;
-          target = 1 - easeOutCubic(k);
-          introGate = easeOutCubic(clamp(k * 1.35));
+        if (!readyRef.current) {
+          target = introHold ? 0 : target;
+          current = target;
+          introStart = null;
         } else {
-          introActive = false;
+          const now = performance.now();
+          if (introStart === null) introStart = now;
+          const t = now - introStart;
+          const OUT = introHold ? 2600 : 1700;
+          const HOLD = 450;
+          const BACK = 750;
+          if (introHold) {
+            /* Play forward once and stop on the last frame. */
+            if (t < OUT) {
+              target = easeOutCubic(t / OUT);
+              introGate = easeOutCubic(clamp((t / OUT - 0.5) / 0.5));
+            } else {
+              introActive = false;
+            }
+          } else if (t < OUT) {
+            target = easeOutCubic(t / OUT);
+          } else if (t < OUT + HOLD) {
+            target = 1;
+          } else if (t < OUT + HOLD + BACK) {
+            const k = (t - OUT - HOLD) / BACK;
+            target = 1 - easeOutCubic(k);
+            introGate = easeOutCubic(clamp(k * 1.35));
+          } else {
+            introActive = false;
+          }
         }
       }
       if (!introActive && introGate < 1) {
@@ -241,6 +277,13 @@ export default function FrameSequence({
         paint(a, 1);
         if (b >= 0 && b !== a && frac > 0.01) paint(b, frac);
         lastKey = key;
+      }
+
+      if (fadeOut && stageRef.current) {
+        /* Starts late and keeps a faint trace of the court rather than going to
+           pure black, so the tail of the rewind is still readable. */
+        const f = 1 - clamp((cueCurrent - 0.58) / 0.42);
+        stageRef.current.style.opacity = String(0.06 + 0.94 * f);
       }
 
       for (let i = 0; i < cues.length; i++) {
@@ -271,7 +314,7 @@ export default function FrameSequence({
       window.removeEventListener("touchstart", releaseIntro);
       window.removeEventListener("keydown", releaseIntro);
     };
-  }, [armed, count, cues, id, intro, play, lead]);
+  }, [armed, count, cues, id, intro, play, lead, reverse, introHold, fadeOut]);
 
   return (
     <section
@@ -283,8 +326,10 @@ export default function FrameSequence({
       }}
     >
       <div className={styles.sticky}>
-        <canvas ref={canvasRef} className={styles.canvas} />
-        <div className={styles.vignette} aria-hidden />
+        <div ref={stageRef} className={styles.stage}>
+          <canvas ref={canvasRef} className={styles.canvas} />
+          <div className={styles.vignette} aria-hidden />
+        </div>
 
         <div className={styles.cues}>
           {cues.map((cue, i) => (

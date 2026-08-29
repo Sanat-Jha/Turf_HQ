@@ -1,4 +1,4 @@
-export type SequenceId = "throw" | "hit" | "miss" | "six";
+export type SequenceId = "throw" | "hit" | "miss" | "six" | "pbhero";
 
 /* ══════════════════════════════════════════════════════════════════════════
    ⚙️  PLAYBACK SPEED — THIS IS THE KNOB. EDIT THESE NUMBERS.
@@ -42,6 +42,8 @@ export const PLAYBACK = {
     miss: { vhPerFrame: 6, smoothing: 0.11 },
     /** The six: ball into the netting (23 frames). */
     six: { vhPerFrame: 8, smoothing: 0.1 },
+    /** Pickleball hero: dolly-in on the receiver, scrubbed back out (72 frames). */
+    pbhero: { vhPerFrame: 2.8, smoothing: 0.12 },
   } satisfies Record<SequenceId, { vhPerFrame?: number; smoothing?: number }>,
 };
 
@@ -83,6 +85,7 @@ export const SEQUENCES: Record<SequenceId, { count: number }> = {
   hit: { count: 44 },
   miss: { count: 43 },
   six: { count: 23 },
+  pbhero: { count: 72 },
 };
 
 /** Scroll runway a sequence needs to play through once, in viewport heights. */
