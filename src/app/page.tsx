@@ -1,392 +1,92 @@
-import CountUp from "@/components/CountUp";
-import FrameSequence from "@/components/FrameSequence";
-import GlideText from "@/components/GlideText";
-import Reveal from "@/components/Reveal";
-import ScrollProgress from "@/components/ScrollProgress";
-import TileCurtain from "@/components/TileCurtain";
-import type { Cue } from "@/lib/sequences";
+import Link from "next/link";
+import type { Metadata } from "next";
+import { asset } from "@/lib/asset";
 import styles from "./page.module.css";
 
-const WHATSAPP = "https://wa.me/919999999999?text=Hi%20TurfHQ%2C%20I%20want%20to%20book%20a%20slot";
+export const metadata: Metadata = {
+  title: "TurfHQ — Pick your game",
+  description:
+    "Box cricket or pickleball? Two courts, one HQ in Greater Noida West. Pick your game and book a slot.",
+};
 
-/* ---------------------------------------------------------------- cue copy */
-
-const THROW_CUES: Cue[] = [
+const GAMES = [
   {
-    from: 0,
-    to: 0.44,
-    kicker: "TurfHQ · Box Cricket · Noida",
-    title: "Are You Ready?",
-    sub: "Six players. One cage. Eight floodlights burning a hole in the Noida night. He is steaming in off his full run — and he is not bowling a loosener.",
+    href: "/cricket",
+    kicker: "Six players. One cage.",
+    name: "Box Cricket",
+    line: "Floodlights, true bounce and a ball that is not coming back.",
+    image: "/frames/hit/044.webp",
+    accent: "#a8e832",
   },
   {
-    from: 0.48,
-    to: 0.78,
-    kicker: "He leaps",
-    title: "Here it comes.",
-    sub: "Front arm up, eyes locked on the top of off stump.",
-  },
-  {
-    from: 0.82,
-    to: 1,
-    kicker: "Released",
-    title: "It's already in the air.",
-    sub: "Keep scrolling. You're batting next.",
+    href: "/pickleball",
+    kicker: "Four paddles. One net.",
+    name: "Pickleball",
+    line: "The fastest-growing game in the country, on a court built for it.",
+    image: "/pickle/net.webp",
+    accent: "#38bdf8",
   },
 ];
 
-const HIT_CUES: Cue[] = [
-  {
-    from: 0,
-    to: 0.26,
-    kicker: "The striker is set",
-    align: "left",
-    title: "He's coming down the track…",
-    sub: "Professional synthetic cricket turf under his feet. No divots, no bad hops, no excuses. Whatever happens next, the surface is not the reason.",
-  },
-  {
-    from: 0.42,
-    to: 0.68,
-    kicker: "Crack",
-    align: "left",
-    title: "That is middled.",
-    sub: "True bounce, ball after ball, over after over. The kind of pitch where a good shot is rewarded and a lazy one is punished — exactly how it should be.",
-  },
-  {
-    from: 0.74,
-    to: 1,
-    kicker: "And it's climbing",
-    align: "left",
-    title: "That ball is not coming back.",
-    sub: "Cricket kit comes with the booking. Bring your team. We'll bring the bats, the pads, the stumps and the lights.",
-  },
-];
-
-/* The fielder dives across the right of frame, so the copy sits left. */
-const MISS_CUES: Cue[] = [
-  {
-    from: 0,
-    to: 0.32,
-    kicker: "Deep midwicket is circling",
-    align: "left",
-    title: "He's under it…",
-    sub: "Full flight, under professional LED floodlights. At TurfHQ, 9 PM looks exactly like 9 AM — which is the entire point.",
-  },
-  {
-    from: 0.36,
-    to: 0.66,
-    kicker: "Oh no",
-    align: "left",
-    title: "He's put it down!",
-    sub: "Somewhere behind him a group chat is already dissecting it in slow motion. Changing rooms, equipment storage, cold refreshments, water and first aid — all right there for the post-mortem.",
-  },
-  {
-    from: 0.7,
-    to: 1,
-    kicker: "The batsman is grinning",
-    align: "left",
-    title: "Reprieve at TurfHQ.",
-    sub: "One dropped catch, one story your mates will not let go of for a year. This is why people come back — 95% of them, in fact.",
-  },
-];
-
-const SIX_CUES: Cue[] = [
-  {
-    from: 0,
-    to: 0.44,
-    kicker: "Last ball. Six to win.",
-    title: "He's given it everything.",
-    sub: "The whole ground is watching a red dot climb into a floodlit sky.",
-  },
-  {
-    from: 0.5,
-    to: 1,
-    kicker: "Into the netting",
-    title: "That's a SIX!",
-    sub: "Game over. Now go book the rematch.",
-  },
-];
-
-const FACTS = [
-  {
-    label: "The ground",
-    value: "Sector XX, Noida",
-    note: "Uttar Pradesh 201301",
-  },
-  {
-    label: "First ball / last ball",
-    value: "6 AM — 11 PM",
-    note: "Monday to Sunday. No rest day.",
-  },
-  {
-    label: "The toss",
-    value: "24/7 on WhatsApp",
-    note: "One message and the slot is yours.",
-  },
-];
-
-const STATS = [
-  { value: 4.9, decimals: 1, suffix: "", label: "Average rating out of 5" },
-  { value: 500, decimals: 0, suffix: "+", label: "Happy players through the gate" },
-  { value: 1000, decimals: 0, suffix: "+", label: "Games played under the lights" },
-  { value: 95, decimals: 0, suffix: "%", label: "Come back for the rematch" },
-];
-
-/* ------------------------------------------------------------------ page */
-
-export default function Home() {
+export default function Chooser() {
   return (
-    <main>
-      <ScrollProgress />
-
+    <main className={styles.main}>
       <header className={styles.header}>
-        <a href="#top" className={styles.logo}>
+        <span className={styles.logo}>
           Turf<span>HQ</span>
-        </a>
-        <a href={WHATSAPP} className={styles.navCta} target="_blank" rel="noopener noreferrer">
-          Book on WhatsApp
-        </a>
+        </span>
+        <span className={styles.tag}>Greater Noida West</span>
       </header>
 
-      {/* 1 — HERO: the delivery */}
-      <div id="top">
-        <FrameSequence id="throw" cues={THROW_CUES} intro showLoader eager leadIn={false}>
-          <div className={styles.scrollHint} aria-hidden>
-            <span>Scroll to play</span>
-            <span className={styles.scrollLine} />
-          </div>
-        </FrameSequence>
+      <div className={styles.intro}>
+        <h1 className={styles.title}>
+          <span>What are</span>
+          <span>you playing?</span>
+        </h1>
+        <p className={styles.sub}>Two courts. One HQ. Pick a side.</p>
       </div>
 
-      {/* 2 — BLACK CUT: where and when */}
-      <section className={styles.cover}>
-        <TileCurtain pattern="bars" color="#000000" stagger={0.82} />
-        <div className={styles.body}>
-        <div className={styles.shell}>
-          <Reveal as="span" className={styles.eyebrow} distance={26}>
-            Innings break
-          </Reveal>
-          <GlideText
-            className={styles.bigHead}
-            text={"Do you know where\nthe game is on?"}
-          />
-          <Reveal as="p" className={styles.lede} stagger={1.6}>
-            It is on in <strong>Noida</strong>. Sector XX, Uttar Pradesh 201301. Under the lights,
-            behind the nets, on a strip of professional turf that does not care whether it is a
-            Tuesday morning or a Saturday midnight.
-          </Reveal>
-
-          <div className={styles.factRow}>
-            {FACTS.map((fact, i) => (
-              <Reveal key={fact.label} className={styles.fact} stagger={2.2 + i * 0.9} driftX={-24} scale={0}>
-                <span className={styles.factLabel}>{fact.label}</span>
-                <span className={styles.factValue}>{fact.value}</span>
-                <span className={styles.factNote}>{fact.note}</span>
-              </Reveal>
-            ))}
-          </div>
-
-          <Reveal as="p" className={styles.kickline} stagger={5}>
-            Now stop reading. There is a batsman waiting and he has picked his shot.
-          </Reveal>
-        </div>
-        </div>
-      </section>
-
-      {/* 3 — THE SHOT */}
-      <FrameSequence id="hit" cues={HIT_CUES} />
-
-      {/* 4 — LIME CUT: pricing */}
-      <section className={`${styles.cover} ${styles.onLime}`}>
-        <TileCurtain pattern="honeycomb" color="#a8e832" />
-        <div className={styles.body}>
-        <div className={styles.shell}>
-          <Reveal as="span" className={styles.eyebrowDark} distance={26}>
-            The asking rate
-          </Reveal>
-          <GlideText
-            className={styles.bigHeadDark}
-            text={"What's it going\nto cost you?"}
-          />
-          <Reveal as="p" className={styles.ledeDark} stagger={1.6}>
-            Less than the round of drinks afterwards. Here is the full scorecard — no hidden extras,
-            no surprise deliveries.
-          </Reveal>
-
-          <div className={styles.cards}>
-            <Reveal className={styles.card} stagger={2.2} distance={64}>
-              <span className={styles.cardTag}>Day package</span>
-              <p className={styles.cardPrice}>
-                ₹1,500<span>/hour</span>
-              </p>
-              <p className={styles.cardWindow}>6 AM — 6 PM</p>
-              <ul className={styles.cardList}>
-                <li>Full turf access</li>
-                <li>Basic cricket equipment</li>
-                <li>Changing room</li>
-                <li>Water &amp; first aid</li>
-              </ul>
-              <p className={styles.cardFor}>
-                For the practice grind, the casual XI, the family match and the training session.
-              </p>
-            </Reveal>
-
-            <Reveal className={`${styles.card} ${styles.cardHero}`} stagger={3.1} distance={64}>
-              <span className={styles.cardTag}>Night package</span>
-              <p className={styles.cardPrice}>
-                ₹2,000<span>/hour</span>
-              </p>
-              <p className={styles.cardWindow}>6 PM — 11 PM</p>
-              <ul className={styles.cardList}>
-                <li>Professional LED floodlights</li>
-                <li>Premium equipment</li>
-                <li>Changing room</li>
-                <li>Refreshments</li>
-              </ul>
-              <p className={styles.cardFor}>
-                For tournaments, grudge matches, birthdays and every clip that ends up on your feed
-                the next morning.
-              </p>
-              <span className={styles.cardFlag}>Prime time</span>
-            </Reveal>
-
-            <Reveal className={styles.card} stagger={4} distance={64}>
-              <span className={styles.cardTag}>Corporate package</span>
-              <p className={styles.cardPrice}>
-                ₹15,000<span>/full day</span>
-              </p>
-              <p className={styles.cardWindow}>Team events</p>
-              <ul className={styles.cardList}>
-                <li>4 hours of gameplay</li>
-                <li>Tournament organisation</li>
-                <li>Catering &amp; refreshments</li>
-                <li>Trophy &amp; certificates</li>
-              </ul>
-              <p className={styles.cardFor}>
-                Not a turf rental. A full event — team-building, coordination, silverware and a
-                winning photo.
-              </p>
-            </Reveal>
-          </div>
-        </div>
-        </div>
-      </section>
-
-      {/* 5 — THE DROP */}
-      <FrameSequence id="miss" cues={MISS_CUES} />
-
-      {/* 6 — NAVY CUT: the numbers */}
-      <section className={styles.cover}>
-        <TileCurtain pattern="blinds" color="#0a1235" />
-        <div className={styles.body}>
-        <div className={styles.shell}>
-          <Reveal as="span" className={styles.eyebrow} distance={26}>
-            The scoreboard
-          </Reveal>
-          <GlideText className={styles.bigHead} text={"The numbers\ndon't sledge."} />
-
-          <div className={styles.stats}>
-            {STATS.map((stat, i) => (
-              <Reveal key={stat.label} className={styles.stat} stagger={1.6 + i * 0.7}>
-                <CountUp
-                  className={styles.statValue}
-                  value={stat.value}
-                  decimals={stat.decimals}
-                  suffix={stat.suffix}
-                />
-                <span className={styles.statLabel}>{stat.label}</span>
-              </Reveal>
-            ))}
-          </div>
-
-          <div className={styles.splitRow}>
-            <Reveal stagger={1} driftX={-34}>
-              <h3 className={styles.subHead}>What&rsquo;s waiting inside the cage</h3>
-              <ul className={styles.checkList}>
-                <li>Professional synthetic cricket turf</li>
-                <li>FIFA-approved artificial grass</li>
-                <li>Consistent bounce, every single ball</li>
-                <li>Professional LED floodlighting</li>
-                <li>Day and night play</li>
-                <li>Changing rooms &amp; equipment storage</li>
-                <li>Refreshments, water and first aid</li>
-              </ul>
-            </Reveal>
-            <Reveal stagger={2} driftX={34}>
-              <h3 className={styles.subHead}>And on the highlight reel</h3>
-              <ul className={styles.checkList}>
-                <li>200+ photos &amp; videos shot on ground</li>
-                <li>50+ match highlights cut and shared</li>
-                <li>24/7 booking coverage on WhatsApp</li>
-                <li>Corporate tournaments run end to end</li>
-              </ul>
-              <p className={styles.quote}>
-                &ldquo;Turned up for a casual game, left arguing about the third umpire. Best turf in
-                Noida, easily.&rdquo;
-                <span className={styles.quoteBy}>Verified player · 5 stars</span>
-              </p>
-            </Reveal>
-          </div>
-        </div>
-        </div>
-      </section>
-
-      {/* 7 — THE SIX */}
-      <FrameSequence id="six" cues={SIX_CUES} />
-
-      {/* 8 — CLOSE */}
-      <section className={`${styles.close} ${styles.cover}`}>
-        <div className={styles.shell}>
-          <GlideText className={styles.closeHead} text={"Your slot is\nstill free."} />
-          <Reveal as="p" className={styles.lede} stagger={1.6}>
-            For now. Message us and we will have the lights on and the stumps up before you park.
-          </Reveal>
-          <Reveal className={styles.ctaRow} stagger={2.4}>
-            <a
-              href={WHATSAPP}
-              className={styles.ctaPrimary}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Book on WhatsApp
-            </a>
-            <a href="tel:+919999999999" className={styles.ctaGhost}>
-              +91 XXXXX XXXXX
-            </a>
-          </Reveal>
-
-          <Reveal as="footer" className={styles.footer} stagger={3.2} exit={false}>
-            <div>
-              <span className={styles.logoFoot}>
-                Turf<span>HQ</span>
+      <div className={styles.split}>
+        {GAMES.map((game, i) => (
+          <Link
+            key={game.href}
+            href={game.href}
+            prefetch={false}
+            className={styles.panel}
+            style={
+              {
+                "--accent": game.accent,
+                "--delay": `${0.15 + i * 0.12}s`,
+              } as React.CSSProperties
+            }
+          >
+            <img className={styles.bg} src={asset(game.image)} alt="" aria-hidden />
+            <span className={styles.scrim} aria-hidden />
+            <span className={styles.panelBody}>
+              <span className={styles.kicker}>{game.kicker}</span>
+              <span className={styles.name}>{game.name}</span>
+              <span className={styles.line}>{game.line}</span>
+              <span className={styles.enter}>
+                Enter
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden>
+                  <path
+                    d="M4 12h15M13 6l6 6-6 6"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </span>
-              <p className={styles.footNote}>Noida&rsquo;s premium box cricket turf.</p>
-            </div>
-            <div className={styles.footCols}>
-              <div>
-                <span className={styles.footLabel}>Ground</span>
-                <p>Sector XX, Noida</p>
-                <p>Uttar Pradesh 201301</p>
-              </div>
-              <div>
-                <span className={styles.footLabel}>Hours</span>
-                <p>Mon — Sun</p>
-                <p>6:00 AM — 11:00 PM</p>
-              </div>
-              <div>
-                <span className={styles.footLabel}>Contact</span>
-                <p>+91 XXXXX XXXXX</p>
-                <p>
-                  <a href="mailto:info@turfhq.com">info@turfhq.com</a>
-                </p>
-              </div>
-            </div>
-          </Reveal>
-          <p className={styles.copyright}>
-            © {new Date().getFullYear()} TurfHQ Box Cricket. All rights reserved.
-          </p>
-        </div>
-      </section>
+            </span>
+          </Link>
+        ))}
+      </div>
+
+      <footer className={styles.foot}>
+        Plot 33, Ek Murti Chowk, Greater Noida West · 6:00 AM — 11:30 PM
+      </footer>
     </main>
   );
 }

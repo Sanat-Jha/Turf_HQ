@@ -49,3 +49,7 @@ next-env.d.ts
 /Baller miss/
 /Batsman Hit/
 /Its a 6/
+
+# raw source imagery. Kept out of public/ so it is neither served nor
+# collides with the /pickleball route on case-insensitive filesystems.
+/source-assets/

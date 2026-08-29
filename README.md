@@ -1,10 +1,16 @@
-# TurfHQ — Box Cricket Landing Page
+# TurfHQ — Box Cricket & Pickleball
 
-A single scroll-driven landing page for TurfHQ, Noida's premium box cricket turf.
+Scroll-driven landing pages for TurfHQ 2.0, Ek Murti Chowk, Greater Noida West.
 Live at **https://sanat-jha.github.io/Turf_HQ/**
 
-Four hand-animated frame sequences play as you scroll, cut together with solid-colour
-sections that carry the copy.
+| Route | What it is |
+| ----- | ---------- |
+| `/` | Chooser — Box Cricket or Pickleball |
+| `/cricket` | Box cricket, driven by four hand-animated frame sequences |
+| `/pickleball` | Pickleball, driven by three stills with scroll-linked drift |
+
+Both sports share one animation system: sequences and stills are pinned while
+solid-colour sections wipe in and out over them.
 
 ## How the animation works
 
@@ -21,6 +27,14 @@ scroll position to a frame index:
 
 Sequences are declared in `src/lib/sequences.ts` — add frames to `public/frames/<id>/`
 as zero-padded `001.webp` and register the count there.
+
+`ImageStage` is the still-image counterpart used by the pickleball page: identical
+pinning geometry and cue system, but it drifts one photograph (scroll-linked zoom and
+pan) instead of swapping frames.
+
+Raw source imagery lives in `source-assets/` and is gitignored. It is deliberately
+outside `public/` — a `public/PickleBall/` folder collides with the `/pickleball`
+route on case-insensitive filesystems.
 
 ## Frames
 
@@ -63,9 +77,19 @@ git push --force https://github.com/Sanat-Jha/Turf_HQ.git gh-pages:gh-pages
 
 `public/.nojekyll` ships in the export so GitHub does not strip the `_next` directory.
 
-## Placeholder content
+## Content provenance
 
-Address (`Sector XX`), phone (`+91 XXXXX XXXXX`), the WhatsApp number in
-`src/app/page.tsx`, and the review quote are placeholders carried over from the previous
-site. The stats (4.9 / 500+ / 1,000+ / 95%) and the "FIFA-approved artificial grass"
-claim are unverified marketing copy — confirm before treating any of it as fact.
+**Verified** (from public listings — magicpin, FITPASS, Google):
+address `Plot 33, Ek Murti Chowk, near Cherry County, Greater Noida West, Sector 4,
+UP 201308`, phone `+91 99102 80275`, `133+` online ratings, and the amenity list
+(cafeteria, parking, water cooler, WiFi, bowling machine).
+
+**Not verified — confirm before publishing as fact:**
+
+- All pricing on both pages. No rates are published anywhere public; the tiers are
+  plausible placeholders, not quotes.
+- Opening hours are stated as 6:00 AM - 11:30 PM. FITPASS lists `00:00-23:30`, which
+  is almost certainly a data-entry artefact rather than real hours.
+- The cricket page's 4.9 / 500+ / 1,000+ / 95% stats and both review quotes are
+  carried-over marketing copy.
+- "FIFA-approved artificial grass" is an odd claim for a cricket turf — check it.
